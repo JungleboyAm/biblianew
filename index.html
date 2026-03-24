@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bíblia em 90 Dias</title>
+<link rel="manifest" href="manifest.json">
+
+<style>
+body{font-family:Arial;margin:0;background:#0f4c81;color:white}
+
+header{position:fixed;top:0;width:100%;background:#0f4c81;padding:10px;text-align:center;z-index:1000;}
+
+.progress{position:fixed;top:60px;width:100%;background:#0f4c81;z-index:1000;text-align:center;}
+
+.bar{height:20px;background:#ccc;border-radius:10px;margin:10px}
+.fill{height:100%;background:green;width:0%}
+
+.container{padding:120px 10px 10px}
+
+.card{background:white;color:black;padding:12px;margin:10px 0;border-radius:10px}
+
+.btn{padding:6px;border:none;border-radius:5px;color:white;margin-top:5px}
+.green{background:green}
+.orange{background:orange}
+.note{background:#555}
+
+textarea{width:100%;margin-top:5px}
+</style>
+</head>
+
+<body>
+
+<header>📖 Bíblia em 90 Dias</header>
+
+<div class="progress">
+<div id="txt"></div>
+<div class="bar"><div id="fill" class="fill"></div></div>
+</div>
+
+<div class="container" id="lista"></div>
+
+<script>
+
+const plano = Array.from({length:90},(_,i)=>"Dia "+(i+1)+" — Leitura Bíblica");
+const lista = document.getElementById("lista");
+
+function render(){
+lista.innerHTML="";
+let feitos=0;
+
+plano.forEach((l,i)=>{
+let d = JSON.parse(localStorage.getItem("dia"+i))||{concluido:false,nota:""};
+if(d.concluido) feitos++;
+
+let div=document.createElement("div");
+div.className="card";
+
+div.innerHTML=`
+<b>${l}</b><br>
+📖 <input type="date" value="${d.data||""}" onchange="saveDate(${i},this.value)">
+<br>
+Status: ${d.concluido ? "✔ Concluído":"⏳ Pendente"}
+<br>
+
+<button class="btn ${d.concluido?'green':'orange'}" onclick="toggle(${i})">
+${d.concluido?'Concluído':'Pendente'}
+</button>
+
+<button class="btn note" onclick="toggleNote(${i})">📝 Anotações</button>
+
+<div id="note${i}" style="display:${d.showNote?'block':'none'}">
+<textarea onchange="saveNote(${i},this.value)">${d.nota||""}</textarea>
+</div>
+`;
+
+lista.appendChild(div);
+});
+
+let total=plano.length;
+let pct=(feitos/total)*100;
+document.getElementById("fill").style.width=pct+"%";
+document.getElementById("txt").innerText=`Progresso: ${feitos}/${total}`;
+}
+
+function toggle(i){
+let d=JSON.parse(localStorage.getItem("dia"+i))||{};
+d.concluido=!d.concluido;
+localStorage.setItem("dia"+i,JSON.stringify(d));
+render();
+}
+
+function saveDate(i,v){
+let d=JSON.parse(localStorage.getItem("dia"+i))||{};
+d.data=v;
+localStorage.setItem("dia"+i,JSON.stringify(d));
+}
+
+function toggleNote(i){
+let d=JSON.parse(localStorage.getItem("dia"+i))||{};
+d.showNote=!d.showNote;
+localStorage.setItem("dia"+i,JSON.stringify(d));
+render();
+}
+
+function saveNote(i,v){
+let d=JSON.parse(localStorage.getItem("dia"+i))||{};
+d.nota=v;
+localStorage.setItem("dia"+i,JSON.stringify(d));
+}
+
+window.addEventListener("beforeunload", function (e) {
+e.preventDefault();
+e.returnValue = '';
+});
+
+render();
+
+if('serviceWorker'in navigator){
+navigator.serviceWorker.register('sw.js');
+}
+</script>
+
+</body>
+</html>
